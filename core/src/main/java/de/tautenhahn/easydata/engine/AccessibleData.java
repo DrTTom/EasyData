@@ -295,21 +295,31 @@ public class AccessibleData {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public Collection<Object> getCollection(String attrName, ListMode mode) {
         Object target = get(attrName);
-        if (target == null || target instanceof String || target.getClass().isPrimitive()) {
+        if (cannotRepresentACollection(target)) {
             String className = Optional.ofNullable(target).map(Object::getClass).map(Class::getName).orElse("null value");
             handleValueReadMiss("cannot resolve 'to collection' because value of '" + attrName + "' is a " + className);
             return Collections.emptyList();
         }
-        if (target instanceof Map) {
-            return mode == ListMode.VALUES ? ((Map) target).values() : ((Map) target).keySet();
+        if (target instanceof Map map) {
+            return mode == ListMode.VALUES ? map.values() : map.keySet();
         }
-        if (target instanceof List) {
-            return mode == ListMode.KEYS ? indexList(((List<?>) target).size()) : (List) target;
+        if (target instanceof List<?> list) {
+            return mode == ListMode.KEYS ? indexList(list.size()) : (Collection<Object>) list;
+        }
+        if (target instanceof Set<?> set) {
+            if (mode == ListMode.KEYS) {
+                throw new IllegalArgumentException("there are no keys in a set");
+            }
+            return new ArrayList<>(set);
         }
         if (target.getClass().isArray()) {
             return mode == ListMode.KEYS ? indexList(Array.getLength(target)) : Arrays.asList((Object[]) target);
         }
         return beanToList(attrName, mode, target);
+    }
+
+    private static boolean cannotRepresentACollection(Object target) {
+        return target == null || target instanceof String || target.getClass().isPrimitive();
     }
 
     /**

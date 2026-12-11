@@ -38,8 +38,6 @@ public class DocxAdapter {
 
     private static final String RELATIONS_ENTRY_NAME = "word/_rels/document.xml.rels";
 
-    private static final int LIMIT = 1024 * 1024 * 1024;
-
     private final DataIntoTemplate expander;
 
     private final MediaProvider media;
@@ -74,14 +72,16 @@ public class DocxAdapter {
     public void convert(InputStream source, OutputStream destination) throws IOException {
         try (ZipInputStream ins = new ZipInputStream(source);
              ZipOutputStream out = new ZipOutputStream(destination)) {
+            ZipSafetyLimits counter = new ZipSafetyLimits();
             while (true) {
                 ZipEntry entry = ins.getNextEntry();
                 if (entry == null) {
                     break;
                 }
+                counter.checkEntry(entry);
                 out.putNextEntry(targetEntry(entry));
                 if (!entry.isDirectory()) {
-                    copyContent(ins, out, entry.getName());
+                    copyContent(ins, out, entry.getName(), counter);
                 }
             }
             if (media != null) {
@@ -98,31 +98,34 @@ public class DocxAdapter {
         return entry;
     }
 
-    private void copyContent(InputStream ins, OutputStream out, String name) throws IOException {
+    private void copyContent(InputStream ins, OutputStream out, String name, ZipSafetyLimits counter) throws IOException {
         if (SPECIAL_ENTRY_NAME.equals(name)) {
-            try (InputStream safe = new SafeInputStream(ins);
+            try (InputStream safe = new SafeInputStream(ins, counter);
                  Reader reader = new InputStreamReader(safe, StandardCharsets.UTF_8);
                  OutputStream nonClosing = new NonClosingOutputStream(out);
                  Writer writer = new OutputStreamWriter(nonClosing, StandardCharsets.UTF_8)) {
                 expander.fillData(reader, writer);
             }
         } else if (media != null && RELATIONS_ENTRY_NAME.equals(name)) {
-            addReferences(ins, out);
+            addReferences(ins, out, counter);
         } else {
-            copy(ins, out);
+            copy(ins, out, counter);
         }
     }
 
-    private void addReferences(InputStream ins, OutputStream out) throws IOException {
+    private void addReferences(InputStream ins, OutputStream out, ZipSafetyLimits counter) throws IOException {
         Charset encoding = StandardCharsets.UTF_8;
-        String content = new String(ins.readAllBytes(), encoding);
+        String content;
+        try (InputStream safe = new SafeInputStream(ins, counter)) {
+            content = new String(safe.readAllBytes(), encoding);
+        }
         out.write(content.substring(0, content.indexOf("</Relationships>")).getBytes(encoding));
         media.writeRefsTo(out);
         out.write("</Relationships>".getBytes(encoding));
     }
 
-    private void copy(InputStream ins, OutputStream out) throws IOException {
-        try (InputStream safe = new SafeInputStream(ins)) {
+    private void copy(InputStream ins, OutputStream out, ZipSafetyLimits counter) throws IOException {
+        try (InputStream safe = new SafeInputStream(ins, counter)) {
             while (true) {
                 int read = safe.read(buf);
                 if (read == -1) {
@@ -149,23 +152,87 @@ public class DocxAdapter {
     }
 
     /**
-     * Avoids ZIP bombs.
+     * Limits the number of entries, the size of each individual entry and the total uncompressed ZIP size.
+     * Limiting the compression ratio by checking the size attributes of an entry is not done because those values can
+     * be omitted or manipulated anyway.
+     */
+    private static final class ZipSafetyLimits {
+        static final long MAX_ENTRY_SIZE = 1024L * 1024L * 1024L;
+        static final long MAX_TOTAL_SIZE = 1024L * 1024L * 1024L;
+        static final int MAX_ENTRIES = 10_000;
+
+        private int numEntries;
+        private long reservedSize;
+        private long numRead;
+
+        void checkEntry(ZipEntry entry) throws IOException {
+            numEntries++;
+            if (numEntries > MAX_ENTRIES) {
+                throw new IOException("ZIP contains too many entries");
+            }
+
+            long entrySize = entry.getSize();
+            if (entrySize > MAX_ENTRY_SIZE) {
+                throw new IOException("ZIP entry too large");
+            }
+
+            if (entrySize > 0) {
+                if (entrySize > MAX_TOTAL_SIZE - reservedSize) {
+                    throw new IOException("ZIP archive too large");
+                }
+                reservedSize += entrySize;
+            }
+        }
+
+        void countRead(long size) throws IOException {
+            numRead += size;
+            if (numRead > MAX_TOTAL_SIZE) {
+                throw new IOException("ZIP archive too large");
+            }
+        }
+    }
+
+    /**
+     * Limits both the size of one entry and the total uncompressed ZIP size.
      */
     private static class SafeInputStream extends FilterInputStream {
 
-        private int numRead;
+        private long numRead;
 
-        SafeInputStream(InputStream in) {
+        private final ZipSafetyLimits limits;
+
+        SafeInputStream(InputStream in, ZipSafetyLimits limits) {
             super(in);
+            this.limits = limits;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (numRead >= limits.MAX_ENTRY_SIZE) {
+                throw new IOException("ZIP bomb suspected");
+            }
+            int result = super.read();
+            if (result >= 0) {
+                numRead++;
+                limits.countRead(1);
+            }
+            return result;
         }
 
         @Override
         public int read(byte[] b, int off, int len) throws IOException {
-            if (numRead >= LIMIT) {
+            if (len == 0) {
+                return 0;
+            }
+            if (numRead >= limits.MAX_ENTRY_SIZE) {
                 throw new IOException("ZIP bomb suspected");
             }
-            int result = super.read(b, off, Math.min(len, LIMIT - numRead));
-            numRead += result;
+            int allowed = (int) Math.min((long) len, limits.MAX_ENTRY_SIZE - numRead);
+            int result = super.read(b, off, allowed);
+            if (result > 0) {
+                numRead += result;
+                limits.countRead(result);
+            }
             return result;
         }
 

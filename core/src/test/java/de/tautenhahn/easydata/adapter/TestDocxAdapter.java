@@ -5,13 +5,12 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-
 import javax.imageio.ImageIO;
-
 
 import de.tautenhahn.easydata.DataTestHelper;
 import de.tautenhahn.easydata.engine.AccessibleData;
 import org.junit.jupiter.api.Test;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 
@@ -21,13 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @author TT
  */
-class TestDocxAdapter  {
+class TestDocxAdapter {
 
     /**
      * Make sure that converting runs without error. Look into the created DOCX file to assert that it has
      * correct content.
      *
-     * @throws IOException           to appear in test protocol
+     * @throws IOException to appear in test protocol
      */
     @Test
     void createDocument() throws IOException {

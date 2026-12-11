@@ -19,7 +19,7 @@ public class SetTag implements Resolver
   /**
    * Pattern to define this tag type, matches complete content.
    */
-  public static final Pattern PATTERN = Pattern.compile("SET +(\\w+) *= *("
+  public static final Pattern PATTERN = Pattern.compile("SET +(\\w+) *= *(\\\"[^\"]*\\\"|'[^']*'|#[^#]*#|"
                                                         + InsertValueTag.REGEX_SIMPLE_EXPRESSION + ") *");
 
   private final Matcher start;

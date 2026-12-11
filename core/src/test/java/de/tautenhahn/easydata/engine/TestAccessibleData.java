@@ -75,6 +75,14 @@ class TestAccessibleData {
         assertThat(data.getCollection("array", ListMode.KEYS)).containsExactly("0", "1", "2");
     }
 
+    @Test
+    void returnSetAsCollection() {
+        AccessibleData data = AccessibleData.byBean(Map.of("set", new HashSet<>(List.of("a", "b", "c"))));
+        assertThat(data.getCollection("set", ListMode.DEFAULT)).containsExactlyInAnyOrder("a", "b", "c");
+        assertThatThrownBy(() -> data.getCollection("set", ListMode.KEYS)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("there are no keys in a set");
+    }
+
     /**
      * Assert that path selecting wrong target type produces a comprehensive error message.
      */

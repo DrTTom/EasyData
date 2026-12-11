@@ -9,21 +9,21 @@ dependencyResolutionManagement {
     }
     versionCatalogs {
         libs {
-            version('easydata', '2.0.0')
+            version('easydata', '2.0.1')
 
             plugin('versions', 'com.github.ben-manes.versions').version('0.53.0')
-            plugin('spotbugs', 'com.github.spotbugs').version('6.4.8')
+            plugin('spotbugs', 'com.github.spotbugs').version('6.5.15')
             version('pmd', '7.17.0')
-            version('spotbugs', '4.9.8')
+            version('spotbugs', '4.10.5')
 
-            library('gson', 'com.google.code.gson:gson:2.13.2')
-            library('poi.ooxml', 'org.apache.poi:poi-ooxml:5.5.1')
+            library('gson', 'com.google.code.gson:gson:2.15.0')
+            library('poi.ooxml', 'org.apache.poi:poi-ooxml:6.0.0')
             library('slf4j', 'org.slf4j:slf4j-simple:2.0.12')
 
-            library('jupiter-api', 'org.junit.jupiter:junit-jupiter-api:5.13.1')
-            library('assertj', 'org.assertj:assertj-core:3.27.3')
-            library('mockito', 'org.mockito:mockito-core:5.21.0')
-            library('jupiter.engine', 'org.junit.jupiter:junit-jupiter-engine:5.13.1')
+            library('jupiter-api', 'org.junit.jupiter:junit-jupiter-api:6.1.3')
+            library('assertj', 'org.assertj:assertj-core:3.27.6')
+            library('mockito', 'org.mockito:mockito-core:5.25.0')
+            library('jupiter.engine', 'org.junit.jupiter:junit-jupiter-engine:6.1.3')
             library('jupiter.launcher', 'org.junit.platform:junit-platform-launcher:6.0.1')
         }
     }

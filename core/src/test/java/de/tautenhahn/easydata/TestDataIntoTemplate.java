@@ -1,10 +1,13 @@
 package de.tautenhahn.easydata;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 
 import de.tautenhahn.easydata.engine.AccessibleData;
+import de.tautenhahn.easydata.engine.ResolverException;
+import de.tautenhahn.easydata.resolvers.MacroTag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -119,6 +122,20 @@ class TestDataIntoTemplate {
             assertThat(doExpand(String.format("[@IF %s]present[@ELSE]missing[@END]", value)))
                     .as("value: " + value).isEqualTo("present\n");
         }
+    }
+
+    @Test
+    void useStringLiteralInSet() throws IOException {
+        assertThat(doExpand("[@SET newVar = #newValue#][@=newVar]"))
+                .isEqualTo("newValue\n");
+    }
+
+    @Test
+    void rejectsExcessiveMacroRecursion() {
+        assertThatThrownBy(() -> doExpand("[@DEFINE recurse][@USE findme][@END][@SET findme = \"recurse\"][@recurse]"))
+                .isInstanceOf(ResolverException.class)
+                .hasMessageContaining("maximum macro recursion depth of "
+                        + MacroTag.MAX_MACRO_RECURSION_DEPTH + " exceeded");
     }
 
     @Test
