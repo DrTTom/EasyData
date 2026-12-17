@@ -161,3 +161,8 @@ whatever JSON parser your project already has.
 - More reliable zip boundary detection for DOCX files
 - Bugfix: SET-tag did not work with String literals
 - protection against DOS-Attacks by excessive macro recursion
+
+### 2.0.2
+- FOR-tag works with array of primitive type
+- in DOCX files, header and footer files are expanded as well
+- Linebreaks are preserved when expanding a file, especially no extra linebreak is appended at the end of content

@@ -36,7 +36,7 @@ class TestDataIntoTemplateSpecialCases {
     @Test
     void wrongAttribute() throws IOException {
         assertThat(doExpand("Wrong reference [@=Hobies.wrongAttribute] leads to error [@=" + AccessibleData.VALUE_READ_MISSES + "]"))
-                .isEqualTo("Wrong reference null leads to error [cannot resolve 'wrongAttribute' because value of 'Hobies' is null]\n");
+                .isEqualTo("Wrong reference null leads to error [cannot resolve 'wrongAttribute' because value of 'Hobies' is null]");
     }
 
     /**
@@ -68,9 +68,9 @@ class TestDataIntoTemplateSpecialCases {
     @Test
     void sortElementsByAttribute() throws IOException {
         String result = doExpand("Städte alphabetisch: [@FOR friend:friends.values UNIQUE DESCENDING city][@= friend.city] [@END]");
-        assertThat(result).isEqualTo("Städte alphabetisch: Rom Gera Berlin \n");
+        assertThat(result).isEqualTo("Städte alphabetisch: Rom Gera Berlin ");
         result = doExpand("Städte nach Abstand: [@FOR friend:friends.values UNIQUE ASCENDING distance][@= friend.city] [@END]");
-        assertThat(result).isEqualTo("Städte nach Abstand: Gera Berlin Rom \n");
+        assertThat(result).isEqualTo("Städte nach Abstand: Gera Berlin Rom ");
     }
 
     /**
@@ -85,7 +85,7 @@ class TestDataIntoTemplateSpecialCases {
     void groupElementsByAttribute() throws IOException {
         String result = doExpand("Freunde nach Stadt: [@FOR city:friends.values SELECT city UNIQUE] [@= city]:"
                 + "[@FOR name:friends][@IF city==friends[name].city] [@=name][@END][@END][@DELIM], [@END]");
-        assertThat(result).isEqualTo("Freunde nach Stadt:  Gera: Emil,  Rom: Oskar,  Berlin: Heinz Franz\n");
+        assertThat(result).isEqualTo("Freunde nach Stadt:  Gera: Emil,  Rom: Oskar,  Berlin: Heinz Franz");
     }
 
     /**
@@ -96,9 +96,9 @@ class TestDataIntoTemplateSpecialCases {
     @Test
     void size() throws IOException {
         String result = doExpand("Kinder: [@IF SIZE(children)>0]JA![@ELSE]nein.[@END]");
-        assertThat(result).isEqualTo("Kinder: nein.\n");
+        assertThat(result).isEqualTo("Kinder: nein.");
         result = doExpand("Hobbys: [@IF SIZE(Hobbys)<10][@=SIZE(Hobbys)][@ELSE]viele[@END]");
-        assertThat(result).isEqualTo("Hobbys: 3\n");
+        assertThat(result).isEqualTo("Hobbys: 3");
     }
 
     private String doExpand(String template) throws IOException {

@@ -52,6 +52,9 @@ public final class Main {
                        markers consists of 3 characters marking the special tags, for instance "<@>\"""");
             return;
         }
+        if (args[1].equals(args[2]) || args[0].equals(args[2])) {
+            throw new IllegalArgumentException("data ant template file must not be the same as output file");
+        }
         AccessibleData data = getDataByJsonPath(args[0]);
         String marker = getMarker(args);
         try (InputStream src = new FileInputStream(args[1]); OutputStream destRes = new FileOutputStream(args[2])) {
@@ -61,7 +64,7 @@ public final class Main {
                 }
                 new DocxAdapter(data).convert(src, destRes);
             }
-            if (args[1].endsWith(".tex")) {
+            else if (args[1].endsWith(".tex")) {
                 if (!"<@>".equals(marker)) {
                     throw new IllegalArgumentException("for TeX format only marker <@> is supported");
                 }

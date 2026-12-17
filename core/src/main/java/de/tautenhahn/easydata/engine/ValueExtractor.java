@@ -52,7 +52,7 @@ public class ValueExtractor {
     private Object selectByIndex(String[] path, int alreadyResolved, int size, IntFunction<Object> getter) {
         try {
             int result = Integer.parseInt(path[alreadyResolved]);
-            if (result >= 0 || result < size) {
+            if (result >= 0 && result < size) {
                 return getter.apply(result);
             }
         } catch (NumberFormatException e) // NOPMD same handling needed as in case without Exception

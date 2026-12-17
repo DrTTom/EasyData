@@ -53,9 +53,9 @@ class TestDataIntoTemplate {
     @Test
     void insertSingleValues() throws IOException {
         String result = doExpand("[@=Name] wohnt in [@=Address.City].");
-        assertThat(result).isEqualTo("Horst wohnt in Wolkenkuckuksheim.\n");
+        assertThat(result).isEqualTo("Horst wohnt in Wolkenkuckuksheim.");
         result = doExpand("Erstes Hobby ist [@=Hobbys.0].");
-        assertThat(result).isEqualTo("Erstes Hobby ist Tanzen.\n");
+        assertThat(result).isEqualTo("Erstes Hobby ist Tanzen.");
     }
 
     /**
@@ -67,7 +67,7 @@ class TestDataIntoTemplate {
     @Test
     void useReference() throws IOException {
         String result = doExpand("Sein liebstes Hobby ist [@=Hobbys.${index}].");
-        assertThat(result).isEqualTo("Sein liebstes Hobby ist Feuerschlucken.\n");
+        assertThat(result).isEqualTo("Sein liebstes Hobby ist Feuerschlucken.");
     }
 
     /**
@@ -79,13 +79,13 @@ class TestDataIntoTemplate {
      */
     @Test
     void repeatElements() throws IOException {
-        String result = doExpand("Seine Freunde sind [@FOR name:friends.keys][@=name][@DELIM], [@END].");
+        String result = doExpand("Seine Freunde sind [@FOR name:friends.keys][@=name][@DELIM], [@END].\n");
         assertThat(result).isEqualTo("Seine Freunde sind Emil, Oskar, Heinz, Franz.\n");
 
         result = doExpand("Die wohnen in [@FOR friend:friends.values][@=friend.city][@DELIM], [@END].");
-        assertThat(result).isEqualTo("Die wohnen in Gera, Rom, Berlin, Berlin.\n");
+        assertThat(result).isEqualTo("Die wohnen in Gera, Rom, Berlin, Berlin.");
 
-        result = doExpand("Sein liebstes Hobby ist [@FOR h:Hobbys.keys][@IF h==index][@=Hobbys.${h}][@END][@END].");
+        result = doExpand("Sein liebstes Hobby ist [@FOR h:Hobbys.keys][@IF h==index][@=Hobbys.${h}][@END][@END].\n");
         assertThat(result).isEqualTo("Sein liebstes Hobby ist Feuerschlucken.\n");
     }
 
@@ -99,12 +99,12 @@ class TestDataIntoTemplate {
     @Test
     void conditional() throws IOException {
         String result = doExpand("[@IF index==\"2\"]Index ist 2.[@ELSE]Index ist anders.[@END]");
-        assertThat(result).isEqualTo("Index ist 2.\n");
+        assertThat(result).isEqualTo("Index ist 2.");
         result = doExpand("Es ist [@IF Name==\"Franz\"][@ELSE]nicht [@END]Franz.");
-        assertThat(result).isEqualTo("Es ist nicht Franz.\n");
+        assertThat(result).isEqualTo("Es ist nicht Franz.");
 
         result = doExpand("Der Exot ist [@FOR name:friends.keys][@IF friends.${name}.city==\"Rom\"][@=name][@END][@END].");
-        assertThat(result).isEqualTo("Der Exot ist Oskar.\n");
+        assertThat(result).isEqualTo("Der Exot ist Oskar.");
     }
 
     /**
@@ -116,18 +116,18 @@ class TestDataIntoTemplate {
     void conditionalWithoutOperator() throws IOException {
         for (String value : new String[]{"\"\"", "noSuchValue", "0", "false"}) {
             assertThat(doExpand(String.format("[@IF %s]present[@ELSE]missing[@END]", value)))
-                    .as("value: " + value).isEqualTo("missing\n");
+                    .as("value: " + value).isEqualTo("missing");
         }
         for (String value : new String[]{"\"something\"", "index", "1", "true"}) {
             assertThat(doExpand(String.format("[@IF %s]present[@ELSE]missing[@END]", value)))
-                    .as("value: " + value).isEqualTo("present\n");
+                    .as("value: " + value).isEqualTo("present");
         }
     }
 
     @Test
     void useStringLiteralInSet() throws IOException {
         assertThat(doExpand("[@SET newVar = #newValue#][@=newVar]"))
-                .isEqualTo("newValue\n");
+                .isEqualTo("newValue");
     }
 
     @Test
@@ -141,7 +141,13 @@ class TestDataIntoTemplate {
     @Test
     void shortHandIf() throws IOException {
         assertThat(doExpand("[@IF index]Index is [@=VALUE]![@END]"))
-                .isEqualTo("Index is 2!\n");
+                .isEqualTo("Index is 2!");
+    }
+
+    @Test
+    void preservesTemplateNewlines() throws IOException {
+        assertThat(doExpand("\n[@=Name]\r\n\n")).isEqualTo("\nHorst\r\n\n");
+        assertThat(doExpand("")).isEmpty();
     }
 
 

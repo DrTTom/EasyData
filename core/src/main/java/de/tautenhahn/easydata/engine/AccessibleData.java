@@ -1,5 +1,7 @@
 package de.tautenhahn.easydata.engine;
 
+import org.jspecify.annotations.NonNull;
+
 import java.beans.BeanInfo;
 import java.beans.IntrospectionException;
 import java.beans.Introspector;
@@ -313,9 +315,24 @@ public class AccessibleData {
             return new ArrayList<>(set);
         }
         if (target.getClass().isArray()) {
-            return mode == ListMode.KEYS ? indexList(Array.getLength(target)) : Arrays.asList((Object[]) target);
+            return arrayToList(mode, target);
         }
         return beanToList(attrName, mode, target);
+    }
+
+    private @NonNull List<Object> arrayToList(ListMode mode, Object target) {
+        int length = Array.getLength(target);
+        if (mode == ListMode.KEYS) {
+            return indexList(length);
+        }
+        if (target instanceof Object[] array) {
+            return Arrays.asList(array);
+        }
+        List<Object> result = new ArrayList<>(length);
+        for (int i = 0; i < length; i++) {
+            result.add(Array.get(target, i));
+        }
+        return result;
     }
 
     private static boolean cannotRepresentACollection(Object target) {

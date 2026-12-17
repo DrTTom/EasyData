@@ -11,6 +11,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -35,6 +36,7 @@ public class DocxAdapter {
     private final byte[] buf = new byte[1024 * 4];
 
     private static final String SPECIAL_ENTRY_NAME = "word/document.xml";
+    private static final Pattern HEADER_FOOTER_NAMES= Pattern.compile("word/(header|footer)\\d+\\.xml");
 
     private static final String RELATIONS_ENTRY_NAME = "word/_rels/document.xml.rels";
 
@@ -92,14 +94,18 @@ public class DocxAdapter {
 
     private ZipEntry targetEntry(ZipEntry entry) {
         String name = entry.getName();
-        if (SPECIAL_ENTRY_NAME.equals(name) || media != null && RELATIONS_ENTRY_NAME.equals(name)) {
+        if (needsExpanding(name) || media != null && RELATIONS_ENTRY_NAME.equals(name)) {
             return new ZipEntry(name);
         }
         return entry;
     }
 
+    private static boolean needsExpanding(String name) {
+        return SPECIAL_ENTRY_NAME.equals(name) || HEADER_FOOTER_NAMES.matcher(name).matches();
+    }
+
     private void copyContent(InputStream ins, OutputStream out, String name, ZipSafetyLimits counter) throws IOException {
-        if (SPECIAL_ENTRY_NAME.equals(name)) {
+        if (needsExpanding(name)) {
             try (InputStream safe = new SafeInputStream(ins, counter);
                  Reader reader = new InputStreamReader(safe, StandardCharsets.UTF_8);
                  OutputStream nonClosing = new NonClosingOutputStream(out);
@@ -119,7 +125,11 @@ public class DocxAdapter {
         try (InputStream safe = new SafeInputStream(ins, counter)) {
             content = new String(safe.readAllBytes(), encoding);
         }
-        out.write(content.substring(0, content.indexOf("</Relationships>")).getBytes(encoding));
+        int closingTagPos = content.indexOf("</Relationships>");
+        if (closingTagPos < 0) {
+            throw new IllegalStateException("Missing </Relationships> in " + RELATIONS_ENTRY_NAME);
+        }
+        out.write(content.substring(0, closingTagPos).getBytes(encoding));
         media.writeRefsTo(out);
         out.write("</Relationships>".getBytes(encoding));
     }

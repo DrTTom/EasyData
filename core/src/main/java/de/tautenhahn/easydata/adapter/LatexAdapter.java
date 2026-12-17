@@ -65,7 +65,16 @@ public class LatexAdapter
     @Override
     public String getString(String attrName)
     {
-      return super.getString(attrName).replace("&", "\\&").replace("\\n", "\\newline");
+      return super.getString(attrName).replace("&", "\\&")
+              .replace("%", "\\%")
+              .replace("$", "\\$")
+              .replace("#", "\\#")
+              .replace("_", "\\_")
+              .replace("{", "\\{")
+              .replace("}", "\\}")
+              .replace("~", "\\textasciitilde{}")
+              .replace("^", "\\textasciicircum{}")
+              .replace("\\n", "\\newline");
     }
   }
 }

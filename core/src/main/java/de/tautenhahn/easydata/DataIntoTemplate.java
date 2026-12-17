@@ -67,15 +67,31 @@ public class DataIntoTemplate
    */
   public void fillData(Reader template, Writer output) throws IOException
   {
-    try (Scanner scanner = new Scanner(template); Scanner sRes = scanner.useDelimiter("\n"))
+    try (Scanner scanner = new Scanner(template))
     {
-      for (Tokenizer tokens = new Tokenizer(sRes, opening, marker, closing); tokens.hasNext() ; )
+      try
       {
-        Token start = tokens.next();
-        factory.getResolver(start, tokens).resolve(start, data, output);
+        for (Tokenizer tokens = new Tokenizer(scanner, opening, marker, closing); tokens.hasNext() ; )
+        {
+          Token start = tokens.next();
+          factory.getResolver(start, tokens).resolve(start, data, output);
+        }
+      }
+      catch (RuntimeException e) // NOPMD will be thrown again
+      {
+        IOException readFailure = scanner.ioException();
+        if (readFailure != null)
+        {
+          readFailure.addSuppressed(e);
+          throw readFailure;
+        }
+        throw e;
+      }
+      if (scanner.ioException() != null)
+      {
+        throw scanner.ioException();
       }
     }
-
   }
 
 }

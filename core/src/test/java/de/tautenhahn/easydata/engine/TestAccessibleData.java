@@ -76,6 +76,13 @@ class TestAccessibleData {
     }
 
     @Test
+    void returnPrimitiveArrayAsCollection() {
+        AccessibleData data = AccessibleData.byBean(Map.of("primitives", new int[] { 1, 2, 3 }));
+        assertThat(data.getCollection("primitives", ListMode.DEFAULT)).containsExactly(1, 2, 3);
+        assertThat(data.getCollection("primitives", ListMode.KEYS)).containsExactly("0", "1", "2");
+    }
+
+    @Test
     void returnSetAsCollection() {
         AccessibleData data = AccessibleData.byBean(Map.of("set", new HashSet<>(List.of("a", "b", "c"))));
         assertThat(data.getCollection("set", ListMode.DEFAULT)).containsExactlyInAnyOrder("a", "b", "c");

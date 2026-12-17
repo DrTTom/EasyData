@@ -18,30 +18,33 @@ import java.util.regex.Pattern;
  */
 public final class Tokenizer implements Iterator<Token> {
 
+    private static final int MAX_TOKEN_LENGTH = 10_000 ;
     private final Scanner data;
-
-    private final String delimiter;
 
     private Matcher pending;
 
-    private int row;
+    private int row = 1;
+
+    private int column;
+
+    private int pendingColumn;
+
+    private boolean previousWasNewline;
 
     private final Pattern pattern;
+
+    private static final Pattern INPUT_PART = Pattern.compile("\n|[^\n]+");
 
     /**
      * Creates instance.
      *
-     * @param data    must use a delimiter matching a fixed line ending ("\n" or "\r\n") so we can re-insert it.
+     * @param data    scanner providing the template contents
      * @param opening character opening a special tag
      * @param marker  a second character to open the special tag
      * @param closing character terminating a special tag
      */
     public Tokenizer(Scanner data, char opening, char marker, char closing) {
         this.data = data;
-        delimiter = data.delimiter().toString();
-        if (!RegexHelper.isLineBreak(delimiter)) {
-            throw new IllegalArgumentException("Scanners delimiter must be a specified line break.");
-        }
         String open = RegexHelper.mask(opening);
         String close = RegexHelper.mask(closing);
         String mmarker = RegexHelper.mask(marker);
@@ -61,7 +64,7 @@ public final class Tokenizer implements Iterator<Token> {
         if (pending == null) {
             throw new NoSuchElementException();
         }
-        Token result = new Token(pending.group(0), row, pending.start());
+        Token result = new Token(pending.group(0), row, pendingColumn + pending.start());
         if (!pending.find()) {
             pending = getMatcher();
         }
@@ -69,9 +72,16 @@ public final class Tokenizer implements Iterator<Token> {
     }
 
     private Matcher getMatcher() {
-        if (data.hasNext()) {
-            Matcher result = pattern.matcher(data.next() + delimiter);
+        if (previousWasNewline) {
             row++;
+            column = 0;
+        }
+        String part = data.findWithinHorizon(INPUT_PART, MAX_TOKEN_LENGTH);
+        if (part != null) {
+            pendingColumn = column;
+            previousWasNewline = "\n".equals(part);
+            column += part.length();
+            Matcher result = pattern.matcher(part);
             if (!result.find()) {
                 throw new IllegalArgumentException("Pattern should always match something: " + pattern);
             }
