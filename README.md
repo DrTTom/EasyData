@@ -112,6 +112,10 @@ followed by comments without cluttering the document output.
 
 Read JavaDoc of class `de.tautenhahn.easydata.DataIntoTemplate`. See previous section for use of special tags.
 
+For DOCX templates, `DocxAdapter.validateTemplate(InputStream)` provides an optional separate check of the XML paths
+at `FOR` and `IF` boundaries, including `DELIM` and `ELSE`, in the document, headers and footers. It closes the input
+stream; open the file again for conversion. Matching paths do not guarantee that the expanded DOCX is valid.
+
 ## Separate programming tasks for teaching
 
 Following tasks can be given to students or applicants as exercise or test. Do not give the example implementation,

@@ -19,6 +19,7 @@ dependencies {
     runtimeOnly libs.slf4j
 
     testImplementation libs.jupiter.api
+    testImplementation libs.jupiter.params
     testImplementation libs.assertj
     testImplementation libs.mockito
     testImplementation libs.gson

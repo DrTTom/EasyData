@@ -65,6 +65,51 @@ public class DocxAdapter {
     }
 
     /**
+     * Checks whether all complex special constructs as IF, FOR, etc. have matching XML paths at their boundaries
+     * in the document, headers and footers. This is necessary for the expanded document being valid DOCX.
+     *
+     * @param source DOCX template to check
+     * @throws IOException if the archive or XML cannot be read
+     * @throws IllegalArgumentException if markup boundaries have incompatible XML paths
+     */
+    public static void validateTemplate(InputStream source) throws IOException {
+        try (ZipInputStream ins = new ZipInputStream(source)) {
+            ZipSafetyLimits counter = new ZipSafetyLimits();
+            boolean documentFound = false;
+            ZipEntry entry;
+            while (true) {
+                entry = ins.getNextEntry();
+                if (entry == null) {
+                    break;
+                }
+                counter.checkEntry(entry);
+                if (!entry.isDirectory()) {
+                    documentFound |= SPECIAL_ENTRY_NAME.equals(entry.getName());
+                    try (InputStream safe = new SafeInputStream(ins, counter)) {
+                        if (needsExpanding(entry.getName())) {
+                            checkMarkupMatchesXml(safe, entry);
+                        }
+                        safe.transferTo(OutputStream.nullOutputStream());
+                    }
+                }
+            }
+            if (!documentFound) {
+                throw new IOException("DOCX archive is missing " + SPECIAL_ENTRY_NAME);
+            }
+        }
+    }
+
+    private static void checkMarkupMatchesXml(InputStream safe, ZipEntry entry) throws IOException {
+        try {
+            new XmlMarkupValidator().validate(safe);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(entry.getName() + ": " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new IOException(entry.getName() + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Creates the document expanding any special tags in the template.
      *
      * @param source      contains the template
@@ -218,7 +263,7 @@ public class DocxAdapter {
 
         @Override
         public int read() throws IOException {
-            if (numRead >= limits.MAX_ENTRY_SIZE) {
+            if (numRead >= ZipSafetyLimits.MAX_ENTRY_SIZE) {
                 throw new IOException("ZIP bomb suspected");
             }
             int result = super.read();
@@ -234,10 +279,10 @@ public class DocxAdapter {
             if (len == 0) {
                 return 0;
             }
-            if (numRead >= limits.MAX_ENTRY_SIZE) {
+            if (numRead >= ZipSafetyLimits.MAX_ENTRY_SIZE) {
                 throw new IOException("ZIP bomb suspected");
             }
-            int allowed = (int) Math.min((long) len, limits.MAX_ENTRY_SIZE - numRead);
+            int allowed = (int) Math.min((long) len, ZipSafetyLimits.MAX_ENTRY_SIZE - numRead);
             int result = super.read(b, off, allowed);
             if (result > 0) {
                 numRead += result;
