@@ -56,6 +56,15 @@ public class DataIntoTemplate {
     }
 
     /**
+     * Returns the resolver factory so that client may add own resolvers.
+     *
+     * @return resolver factory
+     */
+    public ResolverFactory getFactory() {
+        return factory;
+    }
+
+    /**
      * Reads input and expands all the special tags using data.
      *
      * @param template input test containing special tags
@@ -84,6 +93,10 @@ public class DataIntoTemplate {
         }
     }
 
+    /**
+     * Limits the number of characters written to the delegate writer and also limits the time spent writing. This
+     * is to avoid a DoS attack.
+     */
     private static final class LimitedWriter extends Writer {
         private static final long MAX_CHARS = 100_000_000L;
         private static final long MAX_MILLIS = 10_000_000_000L; // 10 seconds

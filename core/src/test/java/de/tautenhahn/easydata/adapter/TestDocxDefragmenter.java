@@ -21,7 +21,7 @@ import java.util.stream.IntStream;
 /**
  * Unit tests for avoiding special tags being distributed over several XML nodes.
  */
-class TestDocDefragmenter {
+class TestDocxDefragmenter {
 
     private DocxDefragmenter testee;
     private List<String> content;
@@ -37,7 +37,7 @@ class TestDocDefragmenter {
      */
     @Test
     void noUnnecessaryChange() throws IOException, InvalidFormatException {
-        try (InputStream source = TestDocDefragmenter.class.getResourceAsStream("/example.docx");
+        try (InputStream source = TestDocxDefragmenter.class.getResourceAsStream("/example.docx");
              OutputStream dest = new FileOutputStream(Paths.get("build", "defrag_example.docx").toFile())) {
 
             testee.reorganize(source, dest);
@@ -48,7 +48,7 @@ class TestDocDefragmenter {
     @Test
     @Disabled("TODO: get test data")
     void defragFile() throws IOException, InvalidFormatException {
-        try (InputStream source = TestDocDefragmenter.class.getResourceAsStream("/example_fragmented.docx");
+        try (InputStream source = TestDocxDefragmenter.class.getResourceAsStream("/example_fragmented.docx");
              OutputStream dest = new FileOutputStream(Paths.get("build", "defrag_example2.docx").toFile())) {
 
             testee.reorganize(source, dest);
@@ -63,7 +63,6 @@ class TestDocDefragmenter {
     @Test
     void change3Runs() {
         content = new ArrayList<>(List.of("beginning (@", "=", "x.y) further Text"));
-        String originalContent= String.join("", content);
         CTR ctr = Mockito.mock(CTR.class);
         Mockito.when(ctr.getTList()).thenReturn(List.of(Mockito.mock(CTText.class)));
         List<XWPFRun> runs = IntStream.range(0, content.size()).mapToObj(i -> {
@@ -82,6 +81,6 @@ class TestDocDefragmenter {
 
         Assertions.assertThat(testee.changes).isEqualTo(2);
         Assertions.assertThat(content.getFirst()).contains("(@=x.y)");
-        Assertions.assertThat(String.join("", content)).isEqualTo(originalContent);
+        Assertions.assertThat(String.join("", content)).isEqualTo("beginning (@=x.y) further Text");
     }
 }

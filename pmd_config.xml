@@ -6,7 +6,7 @@
 
    <rule ref="category/java/bestpractices.xml">
       <exclude name="MethodReturnsInternalArray" /> <!-- we decide if we want that -->
-
+      <exclude name="OnDemandImport"/> <!-- import handled by IntelliJ -->
    </rule>
    <rule
       ref="category/java/bestpractices.xml/UnitTestContainsTooManyAsserts">
@@ -26,6 +26,7 @@
       <exclude name="GenericsNaming" /> <!-- understanding complex generics requires speaking names -->
       <exclude name="EmptyMethodInAbstractClassShouldBeAbstract" /> <!--optional callback methods -->
       <exclude name="ShortMethodName" /> <!-- fluent API might want methods like "of" -->
+      <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock" /> <!-- want direct initialization -->
    </rule>
    <rule ref="category/java/codestyle.xml/ClassNamingConventions">
       <properties>
@@ -89,7 +90,7 @@
    </rule>
    <rule ref="category/java/documentation.xml/CommentRequired">
       <properties>
-         <property name="fieldCommentRequirement" value="Ignored" />
+         <property name="fieldCommentRequirement" value="ignored" />
       </properties>
    </rule>
 
@@ -102,6 +103,12 @@
          <property name="maxDuplicateLiterals" value="6" />
          <property name="minimumLength" value="5" />
          <property name="skipAnnotations" value="true" />
+      </properties>
+   </rule>
+   <rule ref="category/java/errorprone.xml/AssignmentInOperand">
+      <properties>
+         <property name="allowIncrementDecrement" value="true" />
+         <property name="allowWhile" value="true" />
       </properties>
    </rule>
 

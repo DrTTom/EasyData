@@ -116,6 +116,39 @@ For DOCX templates, `DocxAdapter.validateTemplate(InputStream)` provides an opti
 at `FOR` and `IF` boundaries, including `DELIM` and `ELSE`, in the document, headers and footers. It closes the input
 stream; open the file again for conversion. Matching paths do not guarantee that the expanded DOCX is valid.
 
+### Images in DOCX templates
+
+Register each replacement image with a `MediaProvider`, using the value referenced by the template as its key:
+
+```java
+MediaProvider media = new MediaProvider();
+media.addImage("portrait", new File("portrait.jpg"));
+DocxAdapter adapter = new DocxAdapter(data, media);
+adapter.convert(template, output);
+```
+
+In the template document, insert an ordinary placeholder picture and define its replacement with 
+
+**(@REPLACE_IMAGE &lt;expression&gt; [ADJUST_HEIGHT|ADJUST_WIDTH])**
+
+where expression resolves to the key of a registered image. This tag is available only in the document part and plays 
+together with all other EasyData tags except that it ignores any other tags before the end of the image.
+
+Adjustment of the image size works as follows. In DocX, each image has a view port (size reserved in the Document) and
+an actual image size. If the actual image size exceeds the viewport, Word will shrink the image to fit the viewport.
+There are two possibilities to place the REPLACE_IMAGE-tag:
+
+- in the alternative Text of the placeholder image (recommended). The image will be fitted into the viewport size of the 
+placeholder image. The modifier "ADJUST_HEIGHT" or "ADJUST_WIDTH" can be given to preserve the images aspect ratio.
+- in the document text directly before the image. In this case, the modifier ADJUST_HEIGHT or ADJUST_WIDTH will actually
+change both image and viewport width or height, respectively, to fit the new images aspect ratio.
+
+Without the modifier, the replacement image retains the placeholder's width and height, which can distort its aspect ratio.
+An existing crop is retained and ignored in the aspect-ratio calculation. Replacement images must be readable
+by an installed Java ImageIO reader and supported by DOCX; their encoded size is limited to 100,000,000 bytes.
+Unknown image references and unreadable or unsupported images cause conversion to fail. The replacement feature
+applies to the main document, not headers or footers. On failure, the destination stream may already contain partial output.
+
 ## Separate programming tasks for teaching
 
 Following tasks can be given to students or applicants as exercise or test. Do not give the example implementation,
@@ -164,9 +197,10 @@ whatever JSON parser your project already has.
 - FOR-tag allows iteration over sets
 - More reliable zip boundary detection for DOCX files
 - Bugfix: SET-tag did not work with String literals
-- protection against DOS-Attacks by excessive macro recursion
+- protection against DoS-Attacks by excessive macro recursion
 
 ### 2.0.2
 - FOR-tag works with array of primitive type
 - in DOCX files, header and footer files are expanded as well
 - Linebreaks are preserved when expanding a file, especially no extra linebreak is appended at the end of content
+- improved image replacement in DOCX files, template can be written in word using a placeholder image

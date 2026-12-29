@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class TestDocxTemplateValidation {
 
-    public static final String WORD_DOCUMENT_XML = "word/document.xml";
+    static final String WORD_DOCUMENT_XML = "word/document.xml";
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("validTemplates")

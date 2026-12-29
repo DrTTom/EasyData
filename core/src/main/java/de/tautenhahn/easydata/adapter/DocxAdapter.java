@@ -18,6 +18,7 @@ import java.util.zip.ZipOutputStream;
 
 import de.tautenhahn.easydata.DataIntoTemplate;
 import de.tautenhahn.easydata.engine.AccessibleData;
+import org.jspecify.annotations.NonNull;
 
 
 /**
@@ -33,12 +34,14 @@ import de.tautenhahn.easydata.engine.AccessibleData;
  */
 public class DocxAdapter {
 
+    public static final Charset ENCODING = StandardCharsets.UTF_8;
     private final byte[] buf = new byte[1024 * 4];
 
     private static final String SPECIAL_ENTRY_NAME = "word/document.xml";
-    private static final Pattern HEADER_FOOTER_NAMES= Pattern.compile("word/(header|footer)\\d+\\.xml");
+    private static final Pattern HEADER_FOOTER_NAMES = Pattern.compile("word/(header|footer)\\d+\\.xml");
 
     private static final String RELATIONS_ENTRY_NAME = "word/_rels/document.xml.rels";
+    private static final String CONTENT_TYPES_ENTRY_NAME = "[Content_Types].xml";
 
     private final DataIntoTemplate expander;
 
@@ -61,6 +64,8 @@ public class DocxAdapter {
      */
     public DocxAdapter(AccessibleData data, MediaProvider media) {
         this.expander = new DataIntoTemplate(new SanitizingData(data), '(', '@', ')');
+        expander.getFactory().register(DocxReplaceImageTag.PATTERN, (s, r) -> new DocxReplaceImageTag(s, r, media));
+
         this.media = media;
     }
 
@@ -69,7 +74,7 @@ public class DocxAdapter {
      * in the document, headers and footers. This is necessary for the expanded document being valid DOCX.
      *
      * @param source DOCX template to check
-     * @throws IOException if the archive or XML cannot be read
+     * @throws IOException              if the archive or XML cannot be read
      * @throws IllegalArgumentException if markup boundaries have incompatible XML paths
      */
     public static void validateTemplate(InputStream source) throws IOException {
@@ -159,24 +164,38 @@ public class DocxAdapter {
             }
         } else if (media != null && RELATIONS_ENTRY_NAME.equals(name)) {
             addReferences(ins, out, counter);
+
+        } else if (media != null && CONTENT_TYPES_ENTRY_NAME.equals(name)) {
+            addContentTypes(ins, out, counter);
         } else {
             copy(ins, out, counter);
         }
     }
 
     private void addReferences(InputStream ins, OutputStream out, ZipSafetyLimits counter) throws IOException {
-        Charset encoding = StandardCharsets.UTF_8;
-        String content;
+        String refs = readFully(ins, counter);
+        refs = insertIntoXmlTag(refs, "</Relationships>", media.getRefs());
+        out.write(refs.getBytes(ENCODING));
+    }
+
+    private void addContentTypes(InputStream ins, OutputStream out, ZipSafetyLimits counter) throws IOException {
+        String types = readFully(ins, counter);
+        types = insertIntoXmlTag(types, "</Types>", media.getMissingContentTypes(types));
+        out.write(types.getBytes(ENCODING));
+    }
+
+    private static @NonNull String readFully(InputStream ins, ZipSafetyLimits counter) throws IOException {
         try (InputStream safe = new SafeInputStream(ins, counter)) {
-            content = new String(safe.readAllBytes(), encoding);
+            return new String(safe.readAllBytes(), ENCODING);
         }
-        int closingTagPos = content.indexOf("</Relationships>");
+    }
+
+    private String insertIntoXmlTag(String xml, String closingTag, String additionalContent){
+     int closingTagPos = xml.indexOf(closingTag);
         if (closingTagPos < 0) {
-            throw new IllegalStateException("Missing </Relationships> in " + RELATIONS_ENTRY_NAME);
+            throw new IllegalStateException("Missing "+closingTag+" in XML content");
         }
-        out.write(content.substring(0, closingTagPos).getBytes(encoding));
-        media.writeRefsTo(out);
-        out.write("</Relationships>".getBytes(encoding));
+        return xml.substring(0, closingTagPos) + additionalContent + xml.substring(closingTagPos);
     }
 
     private void copy(InputStream ins, OutputStream out, ZipSafetyLimits counter) throws IOException {

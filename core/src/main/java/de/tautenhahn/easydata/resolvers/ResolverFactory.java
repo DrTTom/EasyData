@@ -3,6 +3,8 @@ package de.tautenhahn.easydata.resolvers;
 import de.tautenhahn.easydata.tokenizer.Token;
 
 import java.util.Iterator;
+import java.util.function.BiFunction;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
@@ -25,11 +27,11 @@ public interface ResolverFactory
 
   /**
    * Registers a further resolver.
-   * 
+   *
    * @param pattern to recognize the tag by
-   * @param value the resolver object
+   * @param createResolver function to create the resolver
    */
-  void register(Pattern pattern, Resolver value);
+  void register(Pattern pattern, BiFunction<Matcher, Iterator<Token>, Resolver> createResolver);
 
   /**
    * @param name tag content

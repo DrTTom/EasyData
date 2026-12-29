@@ -260,14 +260,14 @@ public class AccessibleData {
         if (isNumericString(a) && isNumericString(b)) {
             return Double.valueOf((String) a).compareTo(Double.valueOf((String) b)) * direction;
         }
-        if (a instanceof Comparable) {
-            return ((Comparable) a).compareTo(b) * direction;
+        if (a instanceof Comparable comp) {
+            return comp.compareTo(b) * direction;
         }
         return a.toString().compareTo(b.toString()) * direction;
     }
 
     private static boolean isNumericString(Object value) {
-        return value instanceof String && ((String) value).matches("-?\\d+(\\.\\d+)?");
+        return value instanceof String str && str.matches("-?\\d+(\\.\\d+)?");
     }
 
     private String resolveInnerExpressions(String attrName) {
@@ -294,7 +294,7 @@ public class AccessibleData {
      * @param mode     specifies in case of maps whether keys or values are used.
      * @return a collection of sub-elements.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings({"unchecked"})
     public Collection<Object> getCollection(String attrName, ListMode mode) {
         Object target = get(attrName);
         if (cannotRepresentACollection(target)) {
@@ -302,22 +302,17 @@ public class AccessibleData {
             handleValueReadMiss("cannot resolve 'to collection' because value of '" + attrName + "' is a " + className);
             return Collections.emptyList();
         }
-        if (target instanceof Map map) {
-            return mode == ListMode.VALUES ? map.values() : map.keySet();
-        }
-        if (target instanceof List<?> list) {
-            return mode == ListMode.KEYS ? indexList(list.size()) : (Collection<Object>) list;
-        }
-        if (target instanceof Set<?> set) {
-            if (mode == ListMode.KEYS) {
-                throw new IllegalArgumentException("there are no keys in a set");
+        return switch (target) {
+            case Map<?, ?> map -> mode == ListMode.VALUES ? (Collection<Object>) map.values() : (Collection<Object>) map.keySet();
+            case List<?> list -> mode == ListMode.KEYS ? indexList(list.size()) : (Collection<Object>) list;
+            case Set<?> set -> {
+                if (mode == ListMode.KEYS) {
+                    throw new IllegalArgumentException("there are no keys in a set");
+                }
+                yield new ArrayList<>(set);
             }
-            return new ArrayList<>(set);
-        }
-        if (target.getClass().isArray()) {
-            return arrayToList(mode, target);
-        }
-        return beanToList(attrName, mode, target);
+            default -> target.getClass().isArray() ? arrayToList(mode, target) : beanToList(attrName, mode, target);
+        };
     }
 
     private @NonNull List<Object> arrayToList(ListMode mode, Object target) {

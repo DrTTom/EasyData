@@ -31,13 +31,13 @@ test {
 check.dependsOn jacocoTestReport
 
 pmd {
-    toolVersion = toolVersion = libs.versions.pmd.get()
+    toolVersion = libs.versions.pmd.get()
     ruleSets = []
     ruleSetFiles = files("../pmd_config.xml")
 }
 
 spotbugs {
-    toolVersion = toolVersion = libs.versions.spotbugs.get()
+    toolVersion = libs.versions.spotbugs.get()
     effort = com.github.spotbugs.snom.Effort.MAX
     excludeFilter.set(file("../findbugs-exclude.xml"))
 }

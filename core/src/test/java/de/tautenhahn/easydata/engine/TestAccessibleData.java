@@ -1,8 +1,5 @@
 package de.tautenhahn.easydata.engine;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -12,6 +9,8 @@ import java.util.*;
 import de.tautenhahn.easydata.DataTestHelper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.*;
 
 /**
  * Some unit tests for accessing data elements. Note that this class misses several tests which could be
@@ -30,7 +29,7 @@ class TestAccessibleData {
      */
     @BeforeAll
     static void provideData() throws IOException {
-            systemUnderTest = DataTestHelper.getData("/data.json");
+        systemUnderTest = DataTestHelper.getData("/data.json");
     }
 
     /**
@@ -70,14 +69,14 @@ class TestAccessibleData {
 
     @Test
     void returnArrayAsCollection() {
-        AccessibleData data = AccessibleData.byBean(Map.of("array", new String[] { "a", "b", "c" }));
+        AccessibleData data = AccessibleData.byBean(Map.of("array", new String[]{"a", "b", "c"}));
         assertThat(data.getCollection("array", ListMode.DEFAULT)).containsExactly("a", "b", "c");
         assertThat(data.getCollection("array", ListMode.KEYS)).containsExactly("0", "1", "2");
     }
 
     @Test
     void returnPrimitiveArrayAsCollection() {
-        AccessibleData data = AccessibleData.byBean(Map.of("primitives", new int[] { 1, 2, 3 }));
+        AccessibleData data = AccessibleData.byBean(Map.of("primitives", new int[]{1, 2, 3}));
         assertThat(data.getCollection("primitives", ListMode.DEFAULT)).containsExactly(1, 2, 3);
         assertThat(data.getCollection("primitives", ListMode.KEYS)).containsExactly("0", "1", "2");
     }
@@ -146,10 +145,14 @@ class TestAccessibleData {
     @Test
     void formatContent() {
         AccessibleData testee = AccessibleData.byBean(Map.of("date", Instant.EPOCH));
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-                .withZone(ZoneId.systemDefault());
-        testee.addFormatter((content, path) -> content instanceof Instant instant ? formatter.format(instant) : content);
+        testee.addFormatter((object, path) -> formatInstance(object));
         assertThat(testee.getString("date")).isEqualTo("1970-01-01 01:00:00");
+    }
+
+    private Object formatInstance(Object content) {
+        return content instanceof Instant instant
+                ? DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault()).format(instant)
+                : content;
     }
 
     /**
@@ -168,11 +171,11 @@ class TestAccessibleData {
     /**
      * Example for a class wich has a getter but no setter to match it.
      */
-    public static class ExampleData {
+    public static class ExampleData { // NOPMD must be public for reflection
         /**
          * @return some value
          */
-        public String getValue() {
+        public String getValue() { // NOPMD
             return "egal";
         }
     }

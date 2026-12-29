@@ -4,8 +4,11 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
     <Match>
-        <!-- do not want to copy big objects when passed as argument -->
+        <!-- do not want to copy big objects when passed as argument or result -->
         <Bug code="EI2"/>
+    </Match>
+    <Match>
+        <Bug code="EI"/>
     </Match>
     <Match>
         <!-- proposed solution raises another warning: FI (and pmd warning) -->
